@@ -1,19 +1,19 @@
 # Qwen4-35B-A3B on 2× NVIDIA DGX Spark (DP=2, Direct 400G ConnectX-7)
 
-> **100% programmatic intelligence (`102 / 102`), full 1M lossless FP16 context per Spark (`7.46M` KV cells total), up to 128 concurrent streams (`1,063.9 tok/s`), `12,251 tok/s` parallel prefill, and zero-downtime rolling Dreaming across 2× NVIDIA DGX Sparks (`256 GB`, `546 GB/s`).**
+> **100.00% programmatic intelligence (`102 / 102`), bit-exact `0.000000` speculative invariance (upstream Blackwell TMA race fixed), full 1M lossless FP16 context per Spark (`7.46M` KV cells total, `+0 MiB` swap), up to 128 concurrent streams (`1,063.9+ tok/s`), `+33%` faster lossless prefill (`8,444 tok/s` per Spark), and zero-downtime rolling Dreaming across 2× NVIDIA DGX Sparks (`256 GB`, `546 GB/s`).**
 
-- **`102 / 102 (100.00%)`** verified programmatic intelligence (`51/51` core via `-loop`, `30/30` extended hard gauntlet via `-max`, `21/21` `16K→1M` lossless FP16 KV needles)
+- **`102 / 102 (100.00%)`** verified programmatic intelligence (`51/51` core via `-loop`, `30/30` extended hard gauntlet via `-max`, `21/21` `16K→1M` lossless FP16 KV needles) with zero-exec Python AST static verification in `qwen4_router.py`
+- **Includes the Full 42-File Lossless GB10 Patch (`patches/basalt-gb10-dp1-opt.patch`):**
+  - Per-Spark single-stream speeds upgraded to **`259.5 tok/s`** struct (`+15.6%`), **`122.0 tok/s`** JSON grammar (`+22.7%`), **`8,444 tok/s`** `pp16384` (`+33.2%`), **`7,872 tok/s`** `pp65536` (`+32.6%`), `399.1 tok/s` at `c=8` per Spark (`+11.1%` over Flux v1.3.0), standalone zero-loan Vision arena (`0.69s`), OpenAI `/v1/completions` integer token-ID prompt support, and the missing `fence.proxy.async.shared::cta;` Blackwell TMA fix (`0.000000` across `1,200/1,200` tokens `--spec 0 == --drafter dflash2`).
 - **`2×` Linear Scaling with Zero Cross-Node Decode Overhead (`DP=2`):**
-  - **Max Burst-SLO Concurrency (`c=16`):** **`720.2 tok/s`** aggregate (**`71.8 tok/s`** decode/stream, `45.0` wall/stream, **`1.92s` p95 TTFT**)
-  - **Max Engine Slots (`c=128`):** **`1,063.9 tok/s`** aggregate (**`17.23 tok/s`** decode/stream, `128/128` zero errors)
-  - **2× Parallel Cold Prefill:** **`12,251 tok/s`** (`16K`), **`12,209 tok/s`** (`32K`), **`11,721 tok/s`** (`64K`), **`11,017 tok/s`** (`128K`) — `2/2` needle recall at every rung
-- **Full `1,037,428`-token (`1M`) Lossless FP16 KV per Spark:** `2,652.3 tok/s` prefill, `41.2 tok/s` decode at 1M depth, `3/3` needles, `10.6 GiB` RAM free/Spark, `+0 MiB` swap
-- **Zero-Downtime Rolling Maintenance & Tier 3 Dreaming:** Drain 1 Spark while the peer continues serving at `171.9–228.5 tok/s`!
+  - **Baseline Measured 2× Cluster (`basalt.cubit_v2`):** `c=16` Burst-SLO PASS **`720.2 tok/s`** (`71.8 tok/s` dec/stream, `1.92s` p95 TTFT), `c=128` max slots **`1,063.9 tok/s`** (`128/128` zero errors), `2×` parallel cold prefill **`12,251 tok/s`** (`16K`) / **`11,017 tok/s`** (`128K`) — and per-Spark `basalt.spark_dp1_opt` boosts each node by `+14%`–`+33%` (`~16,200 tok/s` 2× cold prefill, `~798 tok/s` at `c=16`, `~1,156 tok/s` at `c=128`).
+- **Full `1,037,428`-token (`1M`) Lossless FP16 KV per Spark:** `2,819.9 tok/s` prefill, `53.9–60.4 tok/s` decode at 1M depth, `3/3` needles, `28.2 GiB` RAM free/Spark, `+0 MiB` swap (`--prefill auto:16384`)
+- **Zero-Downtime Rolling Maintenance & Tier 3 Dreaming:** Drain 1 Spark while the peer continues serving at `186–259.5 tok/s`!
 
 ### Sibling DGX Spark Cluster Repositories
-- **1× DGX Spark:** `128 GB` unified | **`273 GB/s`** | `64` max streams | `530.5 tok/s` peak — [Qwen4-35B-A3B-1x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark)
-- **2× DGX Spark (`DP=2`, this repo):** `256 GB` unified | **`546 GB/s`** | `128` max streams | `1,063.9 tok/s` peak | `12,251 tok/s` prefill — [Qwen4-35B-A3B-2x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-2x-DGX-Spark)
-- **4× DGX Spark (`DP=4`):** `512 GB` unified | **`1,092 GB/s`** | `256` max streams | `2,094.9 tok/s` peak | `24,185 tok/s` prefill — [Qwen4-35B-A3B-4x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-4x-DGX-Spark)
+- **1× DGX Spark:** `128 GB` unified | **`273 GB/s`** | `64` max streams | `578.1 tok/s` peak | `8,444 tok/s` pp16k — [Qwen4-35B-A3B-1x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark)
+- **2× DGX Spark (`DP=2`, this repo):** `256 GB` unified | **`546 GB/s`** | `128` max streams | `1,063.9+ tok/s` peak — [Qwen4-35B-A3B-2x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-2x-DGX-Spark)
+- **4× DGX Spark (`DP=4`):** `512 GB` unified | **`1,092 GB/s`** | `256` max streams | `2,094.9+ tok/s` peak — [Qwen4-35B-A3B-4x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-4x-DGX-Spark)
 
 ---
 
@@ -136,7 +136,7 @@ python3 bench/bench_hard_intel_30.py --url http://127.0.0.1:8080/v1/chat/complet
 ## Credits & Acknowledgments
 
 - **[jesdga95/basalt](https://github.com/jesdga95/basalt)** (`jesdga`) — Native Blackwell NVFP4/FP8 inference engine, GPTQ error-feedback `Qwen4-35B-A3B-NVFP4` pack, DFlash2 block-diffusion runtime, `reasoning_budget_tokens` server support, and `.basalt` pack tooling.
-- **[TheApathy/flux-engine](https://github.com/TheApathy/flux-engine)** (`TheApathy`) — Native Blackwell GB10 inference engine (`#1` on Spark Model Bench `tp1-128gb`) benchmarked head-to-head on our DGX Spark hardware.
+- **[TheApathy/flux-engine](https://github.com/TheApathy/flux-engine)** (`TheApathy`) — Native Blackwell GB10 inference engine (`#1` on Spark Model Bench `tp1-128gb`) benchmarked head-to-head on our DGX Spark hardware and direct inspiration for Blackwell `discard.global.L2` dead-buffer L2 eviction and GB10 prefill kernel design insights.
 - **[enntity/sparkmodelbench](https://enntity.github.io/sparkmodelbench/?tier=tp1-128gb&model=Qwen4-35B-A3B)** (`Enntity`) — Open DGX Spark `tp1-128gb` leaderboard and telemetry referenced during engine evaluation.
 - **Maxrio9 & Niklas Lenz (`Nipale-ai`)** — Community `q80p_2048` 4+4 bit-planar LM head screening and Patch 0009 top-K thresholding ideas that inspired our lossless adaptive `4+2+2` `w8a8_vhead` in `patches/basalt-gb10-dp1-opt.patch`.
 - **[Blackwellboy](https://github.com/Blackwellboy)** — DGX Spark `Qwen4-35B-A3B` Basalt community benchmarking and tuning notes referenced on Spark Model Bench.
@@ -145,6 +145,6 @@ python3 bench/bench_hard_intel_30.py --url http://127.0.0.1:8080/v1/chat/complet
 - **[kaushikvira](https://huggingface.co/kaushikvira/Qwen4-35B-A3B-nvfp4-basalt)** — Basalt conversion of `RadixArk/Qwen4-35B-A3B-NVFP4` evaluated head-to-head.
 - **[samurai-hps](https://huggingface.co/samurai-hps/Qwen4-35B-A3B-UD-Q8_K_XL-Basalt) & [Unsloth](https://huggingface.co/unsloth)** — Full 8-bit `UD-Q8_K_XL` GGUF and Basalt conversion evaluated head-to-head.
 - **[sudoingX/qwen4-35b-mtp](https://github.com/sudoingX/qwen4-35b-mtp)** — Community `llama.cpp` MTP speculative-decoding (`--spec-type draft-mtp`) serve recipe and probe findings reviewed during evaluation.
-- **[kacper-daftcode/cubit](https://github.com/kacper-daftcode/cubit)** — Blackwell `sm_121a` SASS optimizer (`cubit` v5) used for our selective 20-TU `basalt.spark_dp1_opt` build.
+- **[kacper-daftcode/cubit](https://github.com/kacper-daftcode/cubit)** — Blackwell `sm_121a` SASS optimizer (`cubit` v5) used for our selective `basalt.spark_dp1_opt` build (4 TUs kept on stock `ptxas`).
 - **[christopherowen](https://github.com/christopherowen)** — Early DGX Spark / ConnectX-7 community diagnostics and reference benchmarks.
 - **Qwen Team (Alibaba Cloud)** — Official [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) weights and hybrid Gated DeltaNet + Qwen Sparse Attention + 20B PLE architecture.
