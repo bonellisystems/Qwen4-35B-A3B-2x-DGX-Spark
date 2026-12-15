@@ -1,10 +1,10 @@
 # Qwen4-35B-A3B on 2× NVIDIA DGX Spark (DP=2, Direct 400G ConnectX-7)
 
 <p align="center">
-  <img src="assets/qwen4-2x-spark-retina-card.png" alt="Qwen4-35B-A3B on 2x NVIDIA DGX Spark (DP=2) — Wave 24 Final (872b5a20): 180 INT8 / 178 FP16 MAX SLO (2,748.8 tok/s @ 1.07s p95!), 62.5ms 32K CX-7 RDMA & Auto 1P1D C++20 (134x less 64K freeze!), 22,137 eng 2x cold prefill, 99.39% HumanEval, 87.11% BFCL (>552B DeepSeek!), 112/112 CUDA bit-exact" width="100%" />
+  <img src="assets/qwen4-2x-spark-retina-card.png" alt="Qwen4-35B-A3B on 2x NVIDIA DGX Spark (DP=2) — Wave 25 Grand Finale: 212 MAX SLO on BOTH pure FP16 (3,185.7 tok/s @ 0.94s) & INT8 (3,181.3 tok/s, 3,186.1 pk @ 0.92s), 58.6ms 32K CX-7 RDMA (24.48 GB/s = 97.9% 200G), 20,786 E2E 2x cold prefill, 212/212 Mega Voxel (3,731 pk), 10,000/10,000 torture swarm, 88.40 IQ / 22/23 Vulcan v4" width="100%" />
 </p>
 
-> **Wave 24 Final (`872b5a20`, `cubit` v6 strict `-T`, `0` excluded TUs, 163-file lossless patch `5b873c36`) — Rockets `2×` MAX Goodput SLO from `156 → 180` INT8 (`2,748.8 tok/s @ 1.07s` p95 — `+24` streams, `+394 tok/s`, & `-0.90s` TTFT!) and `152 → 178` pure lossless FP16 (`2,708.8 tok/s @ 1.07s` p95 — `+26` streams!) via Packed Multi-Slot Prefill (`Prefill::run_packed`) + O(1) Pointer-Swapped GDN `state_alt` (`83.1%` hit rate) + Fused `float4` `dyn_conv2_uniform`; slashes zero-copy `1P→1D` CX-7 RDMA **`2.45×–2.63×` faster than W23** (`36.8 ms` `16K` / **`62.5–63.4 ms` `32K`** / **`114.6 ms` `64K`** / **`216.7 ms` `128K`**, **`256/256` BIT-EXACT** + fail-closed 1-bit tamper reject) via 10-thread 4 MiB Merkle `XXH64` + 4-stage overlapped gather + multi-wave RDMA + `STATE_PREWARM` (`vmm=0.00 ms`); ships **Opt-In Automatic Transparent `1P1D`/`1P3D` Disaggregation directly inside `router-cpp/qwen4_router_cpp`** (`8/8` tests, `23/23` `serve/` tests), cutting live OpenAI `/v1/chat/completions` worst decode freeze **`70.16×` at `32K` (`3,195.9 → 45.55 ms`)** and **`134.00×` at `64K` (`6,687.8 → 49.91 ms`, `p99=42.85 ms`, `0` errors, `0` fallbacks!)**; preserves `22,137` eng (`19,919` E2E) `2×` cold prefill and `100%` stock-weight Frontier IQ (`99.39%` HE, `87.11%` NV / `85.16%` Q8All BFCL, `88.40` IQ v1, `22/23` Vulcan v4); and passes **`112/112` dual-build CUDA tests + `0` odd-`UR` `LDGSTS` + `compute-sanitizer` `0` err + `126/126` Python tests + `8/8` C++20 + `7/7` `tool_audit`.**
+> **Wave 25 Grand Finale (`53968882`, `cubit` v6 strict `-T`, `0` excluded TUs, canonical `openllms-card/v2`) — Rockets `2×` MAX Goodput SLO to `212` SIMULTANEOUS STREAMS ON BOTH PURE LOSSLESS `--kv fp16` (`3,185.7 tok/s`, `15.03/u`, `0.94s` p95) AND `--kv int8` (`3,181.3 tok/s`, `3,186.1` pk @ `c=208`, `0.92s` p95 — `+32..+34` streams, `+477 tok/s`, `-150 ms` p95 vs W24, `99.5%` `2×` scaling, `0` captures, `0` errors, `0.00%` Python main CPU via `serve/_fast_bridge.so`!)**; breaks **sub-60 ms live 2-Spark CX-7 200GbE RDMA** via aligned `uint4` warp-shuffle `region_copy.cu` (`2.61×` faster gather, `100.1 GB/s`) + balanced dual-PF `kv_rdma_daemon` (`0.04 ms` L0/L1 skew, **`24.48 GB/s = 97.9%` of 200GbE wire rate**, `≤0.69 ms` exposed XXH64 verify): **`33.9 ms` (`16K`) / `58.6 ms` (`32K`, 782 MB) / `108.4 ms` (`64K`) / `205.4 ms` (`128K`, 2.91 GB)** with **`256/256` bit-exact parity** & fail-closed 1-bit tamper rejection (`HTTP 502`); delivers **`20,786 tok/s` `2×` live E2E cold prefill (`16K`)**, **`212/212` MAX-SLO Mega Voxel (`3,731.3 pk`, `1.92×` scaling, `2.58M` out tok, `34m 02s`, `0` errors, `0` captures)**, **`10,000/10,000` chaotic torture swarm PASS**, **4 router DoS fixes**, **`+34.6%..+45.4%` Dual-SAM `code_edit` (`370–418.5 tok/s`, `0.000000` parity)**, **SearchEvo RSI**, **FITQ Top-8 `Q8_0` (`-89.5%` PPL gap)**, and preserves `100%` stock-weight Frontier IQ (`88.40 / 89.86` best, `99.39%` HE, `87.11%` BFCL, `22/23` Vulcan v4).
 
 - **OpenLLMs Intelligence Index v1 (`1,108` items, `effort=xhigh`, `--reasoning-budget-tokens 65536 --answer-room 4096`) & Track 3 General Frontier Verifiers (`36/36` unit tests, `5/5` `tool_audit.py`):**
   - **Zero-4-Bit Official Alibaba `BF16-HC + Q8_0-All` (`58.1 GiB`, `basalt.spark_dp1_opt` `96243ddb`, `193 tok/s` struct, `5,352` pk `pp16k`, `524K` FP16 KV):** **`85.59 / 100` pure `d=1`** -> **`87.78 / 100` (`+1.11` pts vs W21)** combining W20 `-best3` (`98.17%` HumanEval, `100.00%` AIME25 + `96.67%` AIME26 = `98.33%`, `86.87%` GPQA [`89.90%` W19]) + Wave 22 Track 3 `-auto` (**`95.28%` IFEval**, `+7.40 pp`, `93.00%` prompt_strict, `0/0/0`; **`83.98%` BFCL v3** `0` leaks, `+8.57 pp` `live_multiple`, `+6.25 pp` `live_parallel`). Best verified 7-pillar across Qwen4-35B-A3B: **`89.24 / 100`**.
@@ -21,10 +21,10 @@
 - **Full `1,037,428`-token (`1M`) Lossless FP16 KV per Spark:** `2,819.9 tok/s` prefill, `53.9–60.4 tok/s` decode at 1M depth, `3/3` needles, `28.2 GiB` RAM free/Spark, `+0 MiB` swap (`--prefill auto:16384`)
 - **Zero-Downtime Rolling Maintenance & Tier 3 Dreaming:** Drain 1 Spark while the peer continues serving at `194–298 tok/s`!
 
-### Sibling DGX Spark Cluster Repositories (Unified Wave 24 `872b5a20`)
-- **1× DGX Spark:** `128 GB` unified | **`273 GB/s`** | `112` slots | **`92` INT8 / `90` FP16 MAX SLO (`1,390 t/s @ 1.08s`)** · **`11,110` pp16k** · **`99.39%` HE · `87.11%` BFCL (>552B DS!)** — [Qwen4-35B-A3B-1x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark)
-- **2× DGX Spark (`DP=2`, this repo):** `256 GB` unified | **`546 GB/s`** | `224` slots | **`180` INT8 / `178` FP16 MAX SLO (`2,749 @ 1.07s`)** · **`62.5 ms` Auto `1P→1D` CX-7 RDMA (`134×` less freeze)** · **`22,137` 2× PF** — [Qwen4-35B-A3B-2x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-2x-DGX-Spark)
-- **4× DGX Spark (`DP=4`):** `512 GB` unified | **`1,092 GB/s`** | `448` slots | **`360` MAX SLO on BOTH FP16 & INT8 (`5,490` pk @ `1.01s`, +48 vs M5U!)** · **`44,122` eng 4× PF** · **`88.40` IQ / `22/23` Vulcan** — [Qwen4-35B-A3B-4x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-4x-DGX-Spark)
+### Sibling DGX Spark Cluster Repositories (Unified Wave 25 Grand Finale · `openllms-card/v2`)
+- **1× DGX Spark:** `128 GB` unified | **`273 GB/s`** | `120` slots | **`106` INT8 (`1,604` pk @ `0.90s`) / `104` FP16 MAX SLO** · **`11,007` pp16k** · **`10,000/10,000` torture** · **`99.39%` HE · `87.11%` BFCL** — [Qwen4-35B-A3B-1x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark)
+- **2× DGX Spark (`DP=2`, this repo):** `256 GB` unified | **`546 GB/s`** | `240` slots | **`212` MAX SLO on BOTH FP16 & INT8 (`3,186` t/s @ `0.92s`)** · **`58.6 ms` `32K` CX-7 RDMA (`24.48 GB/s`)** · **`20,786` 2× E2E PF** — [Qwen4-35B-A3B-2x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-2x-DGX-Spark)
+- **4× DGX Spark (`DP=4`):** `512 GB` unified | **`1,092 GB/s`** | `480` slots | **`424` INT8 (`6,368` t/s) / `420` pure FP16 (`6,355` t/s, +56 vs M5U W19!)** · **`42,126` E2E 4× PF** · **`424/424` Voxel (`7,513` pk)** · **`88.40` IQ / `22/23` Vulcan** — [Qwen4-35B-A3B-4x-DGX-Spark](https://github.com/bonellisystems/Qwen4-35B-A3B-4x-DGX-Spark)
 
 ---
 
@@ -46,27 +46,36 @@
 
 ---
 
-## 2× DGX Spark Max Concurrent Streams (`c=1` → `c=188`, Wave 24 `872b5a20`) & Unified Cliff Graph
+## 2× DGX Spark Max Concurrent Streams (`c=1` → `c=224`, Wave 25 Grand Finale) & Unified Cliff Graph
 
 <p align="center">
-  <img src="assets/qwen4-max-slo-cliff-chart.png" alt="Wave 24 MAX Goodput SLO and Exact Cliff Curves across DP=1 (92/90), DP=2 (180/178), and DP=4 (360/360 beating M5 Ultra W17 312 by +48 streams)" width="100%" />
+  <img src="assets/qwen4-max-slo-cliff-chart.png" alt="Wave 25 Grand Finale MAX Goodput SLO and Exact Cliff Curves across DP=1 (106/104), DP=2 (212/212), and DP=4 (424/420 beating M5 Ultra W19 368 by +56 streams)" width="100%" />
 </p>
 
-Measured via `bench/bench_concurrency.py` through our single-endpoint Zero-GIL `router-cpp/qwen4_router_cpp` (`--workers 8 --pool-size 512 --max-per-backend 112`) across 2× DGX Sparks running Wave 24 `basalt.spark_dp1_opt` (`SHA256: 872b5a20`, `--max-context 1048576 --max-running 112` per Spark = `224` active slots, `split_pe` pinning, `max_tokens=256`, `0` post-startup graph captures):
+Measured via `openllms-bench/benchmarks/bench_concurrency.py` through our hardened Zero-GIL `router-cpp/qwen4_router_cpp` across 2× DGX Sparks running unified Wave 25 Final `basalt.spark_dp1_opt` + `serve/_fast_bridge.so` (`--max-context 1048576 --max-running 116/120`, `split_pe` pinning, `max_tokens=256`, **`0` post-startup graph captures**, **`0` errors**, **`0` `end=stop`**, `124 W` avg):
 
 | Concurrent Streams (`c`) | Completed | `--kv int8` Agg (`p95 TTFT`) | `--kv fp16` Agg (`p95 TTFT`) | Per-Stream Wall (`int8` / `fp16`) | Per-Stream Decode (`int8` / `fp16`) | Burst SLO (`int8` / `fp16`) |
 |---:|---:|---:|---:|---:|---:|---|
-| `1` | `1/1` | **`188.0 tok/s`** (`0.19s`) | — | `188.0` | `218.9` | **PASS** |
-| `8` | `8/8` | **`845.8 tok/s`** (`0.22s`) | — | `105.7` | `121.9` | **PASS** |
-| `32` | `32/32` | **`1,576.5 tok/s`** (`0.41s`) | — | `49.3` | `58.3` | **PASS** |
-| `64` | `64/64` | **`2,071.6 tok/s`** (`0.52s`, `-350ms`!) | — | `32.4` | `37.5` | **PASS** |
-| `128` | `128/128` | **`2,609.1 tok/s`** (`0.74s`, **`+318 t/s`!**) | — | `20.38` | `22.95` | **PASS** |
-| `160` (W23 cliff) | `160/160` | **`2,675.5 tok/s`** (`0.95s`, **`-1.06s`!**) | **`2,604.6 tok/s`** (`0.94s`) | `16.72 / 16.28` | `19.0 / 18.5` | **PASS / PASS** |
-| `176` | `176/176` | **`2,686.1 tok/s`** (`1.05s`) | **`2,701.1 tok/s`** (`1.03s`) | `15.26 / 15.35` | `17.3 / 17.2` | **PASS / PASS** |
-| **`178` (FP16 MAX SLO)** | **`178/178`** | — | **`2,708.8 tok/s`** (`1.07s`, **`+26 thr`!**) | — / **`15.22`** | — / **`17.02`** | **— / MAX SLO!** |
-| **`180` (INT8 MAX SLO)** | **`180/180`** | **`2,748.8 tok/s`** (`1.07s`, **`+24 thr`!**) | `2,657.2 tok/s` (`1.08s`) | **`15.27`** / `14.76` | **`17.09`** / `16.84` | **MAX SLO! / CLIFF** |
-| `184` (INT8 Cliff) | `184/184` | `2,737.4 tok/s` (`1.04s`) | `2,692.2 tok/s` (`1.06s`) | `14.88 / 14.63` | `16.7 / 16.4` | **CLIFF / CLIFF** |
-| `188` | `188/188` | `2,678.8 tok/s` (`1.20s`) | — | `14.25` | `16.3` | Over SLO (`0` err) |
+| `1` | `1/1` | **`195.6 tok/s`** (`0.19s`) | **`188.8 tok/s`** (`0.19s`) | `195.6 / 188.8` | `227.9 / 218.8` | **PASS / PASS** |
+| `16` | `16/16` | **`1,272.0 tok/s`** (`0.29s`) | **`1,192.9 tok/s`** (`0.30s`) | `79.5 / 74.6` | `92.7 / 91.4` | **PASS / PASS** |
+| `64` | `64/64` | **`2,356.6 tok/s`** (`0.44s`) | **`2,312.2 tok/s`** (`0.45s`) | `36.8 / 36.1` | `42.1 / 41.8` | **PASS / PASS** |
+| `128` | `128/128` | **`2,920.5 tok/s`** (`0.60s`) | **`2,957.1 tok/s`** (`0.60s`) | `22.8 / 23.1` | `25.9 / 25.8` | **PASS / PASS** |
+| `192` | `192/192` | **`3,175.9 tok/s`** (`0.85s`) | **`3,155.8 tok/s`** (`0.84s`) | `16.54 / 16.44` | `18.45 / 18.30` | **PASS / PASS** |
+| `208` | `208/208` | **`3,186.1 tok/s`** (`0.91s`, **PEAK**) | **`3,145.6 tok/s`** (`0.92s`) | `15.32 / 15.12` | `17.06 / 17.00` | **PASS / PASS** |
+| **`212` (FP16 & INT8 MAX SLO!)** | **`212/212`** | **`3,181.3 tok/s`** (`0.92s`!) | **`3,185.7 tok/s`** (`0.94s`!) | **`15.01 / 15.03`** | **`16.69 / 16.66`** | **MAX SLO / MAX SLO!** |
+| `216` (Exact Cliff) | `216/216` | `3,149.1 tok/s` (`1.10s`) | `3,176.0 tok/s` (`0.94s`) | `14.58 / 14.70` | `16.37 / 16.28` | **CLIFF / CLIFF** |
+| `220` / `224` | `224/224` | `3,144.9` / `3,115.8` (`1.00s`) | `3,167.1` (`0.96s`) | `13.91 / 14.40` | `15.69 / 15.97` | Over SLO (`0` err, `0` cap) |
+
+### Live Sub-60 ms Dual-PF 200GbE CX-7 RDMA Disaggregation (Wave 25 Grand Finale, `24.48 GB/s = 97.9%` Wire)
+
+Aligned `uint4` warp-shuffle GPU gather (`region_copy.cu`: `19.46 → 7.46 ms`, `2.61×`, `100.1 GB/s`) + balanced dual-PF zero-stall `kv_rdma_daemon` (`0.04 ms` L0/L1 skew, `≤0.69 ms` exposed 10T XXH64 verify):
+
+| Depth (`FP16` State) | Payload | `STATE_EXPORT` med / best | `RDMA_WALL` (`verify=1`) med / best | `RDMA_WIRE` (`GB/s`) | `STATE_IMPORT` med / best | **Full E2E Handoff (med / best)** | **Parity & Security** |
+|---|---:|---:|---:|---:|---:|---:|:---:|
+| **`16K`** | `423.3 MB` | `10.07 / 9.83 ms` | `19.45 / 19.04 ms` | `24.35 GB/s` | `4.80 / 4.76 ms` | **`34.56 / 33.91 ms`** | **EXACT** |
+| **`32K`** | `781.7 MB` | `16.52 / 16.42 ms` | `34.58 / 33.82 ms` | `24.42 GB/s` | `8.24 / 8.19 ms` | **`59.37 / 58.60 ms`** | **`256/256` + `HTTP 502`** |
+| **`64K`** | `1,490.7 MB` | `30.83 / 29.74 ms` | `63.42 / 63.23 ms` | `24.46 GB/s` | `15.23 / 15.19 ms` | **`109.66 / 108.40 ms`** | **EXACT** |
+| **`128K`** | `2,912.7 MB` | `53.68 / 53.01 ms` | `123.57 / 122.51 ms` | **`24.48 GB/s`** | `28.90 / 28.89 ms` | **`205.55 / 205.38 ms`** | **EXACT (`0.69ms` ver)** |
 
 ---
 
